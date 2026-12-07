@@ -37,7 +37,7 @@ const attributes = computed(() => props.platform === 'ios' ? ['enabled','visible
       <p>{{ t('0 表示仅切到后台；大于 0 时等待指定秒数后恢复目标 App。') }}</p>
     </template>
     <template v-if="step.type === 'deepLink'">
-      <el-form-item :label="t('链接 URL')"><el-input :model-value="c.url" :disabled="disabled" placeholder="https://example.com 或 myapp://page" @update:model-value="update({ url: String($event) })" /></el-form-item>
+      <el-form-item :label="t('链接 URL')"><el-input :model-value="c.url" :disabled="disabled" :placeholder="t('https://example.com 或 myapp://page')" @update:model-value="update({ url: String($event) })" /></el-form-item>
       <p v-if="platform === 'ios'">{{ t('需要支持打开链接的 WDA、iOS 16.4+ 和 Xcode 14.3+。') }}</p>
     </template>
     <template v-if="step.type === 'clipboard'">

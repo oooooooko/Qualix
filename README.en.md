@@ -232,6 +232,9 @@ If it still fails:
 
 # Changelog
 
+## [2.1.7]
+- [Localization] Fix English labels and search for nested actions such as loops and visual-change checks in the new operation library.
+
 ## [2.1.6]
 - [Appium] Add Scroll to Find Element, Check Attribute, Wait for Attribute, Keyboard Action, Move to Background, Activate App, Open URL / Deep Link, Double Tap, Read / Write Clipboard, Check App State, Network Connectivity and App Permissions. Group them under Element Actions, Device Actions and Waits & Assertions. Network switching and direct permission changes support Android only; iOS uses WDA for the other operations, with applicable limitations documented.
 - [Laboratory] Add New Orchestration with a three-column layout: an operation library on the left, a flow canvas in the center and a device inspector on the right.

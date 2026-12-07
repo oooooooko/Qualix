@@ -9,7 +9,7 @@ const props = defineProps<{ selected: boolean; clipboardCount: number; disabled?
 const emit = defineEmits<{ select: [action: InsertAction]; paste: [] }>();
 const search = ref('');
 const groups = computed(() => insertActionGroups.map(group => ({ title: group.title,
-  actions: group.actions.flatMap(item => 'actions' in item ? item.actions.map(action => ({ ...action, label: `${item.label} · ${action.label}` })) : [item]).filter(action => t(action.label).toLowerCase().includes(search.value.trim().toLowerCase())),
+  actions: group.actions.flatMap(item => 'actions' in item ? item.actions.map(action => ({ ...action, label: `${t(item.label)} · ${t(action.label)}` })) : [{ ...item, label: t(item.label) }]).filter(action => action.label.toLowerCase().includes(search.value.trim().toLowerCase())),
 })).filter(group => group.actions.length));
 </script>
 <template>
@@ -18,7 +18,7 @@ const groups = computed(() => insertActionGroups.map(group => ({ title: group.ti
     <p v-if="selected" class="operation-library__hint" role="status">{{ t('已选中插入点，点击操作添加节点') }}</p>
     <div class="operation-library__groups">
       <details v-for="group in groups" :key="group.title" open><summary>{{ t(group.title) }} <small>{{ group.actions.length }}</small></summary><div class="operation-library__actions">
-        <el-tooltip v-for="action in group.actions" :key="action.type" :content="t(actionDescriptions[action.type])" :show-after="500" placement="right"><span><button type="button" :disabled="disabled || !selected || isActionDisabled(action.type)" @click="emit('select', action.type)">{{ t(action.label) }}</button></span></el-tooltip>
+        <el-tooltip v-for="action in group.actions" :key="action.type" :content="t(actionDescriptions[action.type])" :show-after="500" placement="right"><span><button type="button" :disabled="disabled || !selected || isActionDisabled(action.type)" @click="emit('select', action.type)">{{ action.label }}</button></span></el-tooltip>
       </div></details>
       <p v-if="!groups.length">{{ t('没有匹配的操作') }}</p>
     </div>

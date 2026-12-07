@@ -31,6 +31,11 @@ async function checkUiMessages(directory) {
     if (entry.isDirectory()) { await checkUiMessages(filename); continue; }
     if (!/\.(vue|ts)$/.test(entry.name)) continue;
     const content = await readFile(filename, 'utf8');
+    if (entry.name.endsWith('.vue')) {
+      for (const match of content.matchAll(/(?<![:\w-])(placeholder|label|title|aria-label|alt|empty-text|description|content)="([^"]+)"/g)) {
+        if (/[\p{Script=Han}]/u.test(match[2])) errors.push(`Untranslated ${match[1]}: ${match[2]} (${filename})`);
+      }
+    }
     for (const match of content.matchAll(/\bt\(\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g)) {
       const expression = ts.createSourceFile('message.ts', match[1], ts.ScriptTarget.Latest).statements[0]?.expression;
       if (!expression || !ts.isStringLiteral(expression)) continue;
@@ -45,5 +50,23 @@ async function checkUiMessages(directory) {
   }
 }
 for (const directory of ['src', 'ai-flow/ui', 'ai-task/ui']) await checkUiMessages(resolve(root, '..', directory));
+// These built-in labels and descriptions are translated dynamically in templates.
+for (const name of ['action-catalog', 'action-descriptions', 'extended-operations']) {
+  const filename = resolve(root, '..', 'src/appium-recorder', `${name}.ts`);
+  const source = ts.createSourceFile(filename, await readFile(filename, 'utf8'), ts.ScriptTarget.Latest, true);
+  const visit = node => {
+    if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.initializer)
+      && (name !== 'action-catalog' || ['label', 'title'].includes(node.name.getText(source)))) {
+      const key = node.initializer.text.trim().replace(/\s+/g, ' ');
+      if (/[\p{Script=Han}]/u.test(key)) {
+        for (const [locale, messages] of catalogues) {
+          if (messages.ui[key] === undefined && messages.help[key] === undefined) errors.push(`${locale}/ui: missing dynamic UI message ${key} (${filename})`);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+}
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
 else console.log(`Localization catalogues verified: ${count} messages; keys and placeholders match.`);
