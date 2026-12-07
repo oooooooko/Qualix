@@ -1,3 +1,4 @@
+import { isExtendedOperation, extendedOperationLabels } from './extended-operations';
 import { t } from '../i18n';
 import type { FlowBranch, FlowKind } from './flow-graph';
 import type { AppiumRecordedStep } from './types';
@@ -11,7 +12,7 @@ import { randomValueSummary } from './random-value';
 import { STOPWATCH_ACTIONS } from './stopwatch';
 
 export function isBooleanCondition(step: Pick<AppiumRecordedStep, 'type' | 'aiBranchEnabled'>) {
-  return isNativeStateCondition(step) || (step.type === 'aiRecognition' && isAiBranchEnabled(step)) || step.type === 'textClick' || step.type === 'imageCheck';
+  return ['scrollFind', 'attributeCheck', 'appState'].includes(step.type) || isNativeStateCondition(step) || (step.type === 'aiRecognition' && isAiBranchEnabled(step)) || step.type === 'textClick' || step.type === 'imageCheck';
 }
 
 export function defaultFlowKind(step: AppiumRecordedStep): FlowKind {
@@ -38,6 +39,7 @@ export function flowKindLabel(kind: FlowKind) {
 }
 
 export function flowTypeLabel(step: AppiumRecordedStep) {
+  if (isExtendedOperation(step.type)) return t(extendedOperationLabels[step.type]);
   const labelMap: Partial<Record<AppiumRecordedStep['type'], string>> = {
     tap: t("点击"),
     input: t("输入"),
@@ -84,6 +86,7 @@ export function flowTypeLabel(step: AppiumRecordedStep) {
 }
 
 export function flowStepMeta(step: AppiumRecordedStep) {
+  if (isExtendedOperation(step.type)) return [step.operation?.url, step.value, step.selector?.value].filter(Boolean).join(' · ');
   if (step.type === 'stopwatch') return t("{0}{1} · {2}", { 0: step.stopwatch?.name || t("未命名"), 1: step.stopwatch?.timerId ? '' : t("（未关联）"), 2: t(STOPWATCH_ACTIONS[step.stopwatch?.action || 'start']) });
   if (step.type === 'randomValue') return randomValueSummary(step.randomValue);
   if (step.type === 'imageCheck') return imageCheckSummary(step.imageCheck);

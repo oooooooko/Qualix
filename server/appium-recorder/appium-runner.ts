@@ -1,3 +1,5 @@
+import { isExtendedOperation } from '../../src/appium-recorder/extended-operations';
+import { runExtendedOperation } from './extended-operations';
 import { resolveReportSummary } from '../../src/appium-recorder/report-summary';
 import { execFile } from 'node:child_process';
 import { VariableScope, variableContext, resolveVariableStep } from './variables';
@@ -984,6 +986,10 @@ async function runStep(
 ): Promise<RunStepResult | void> {
   throwIfReplayStopped();
   step = resolveVariableStep(step);
+  if (isExtendedOperation(step.type)) {
+    const result = await executeExtended(sessionId, deviceId, step);
+    return typeof result === 'string' ? result : `判断结果：${result}`;
+  }
   if (step.type === 'stopwatch') {
     const context = replayContext.getStore();
     if (!context || !step.stopwatch) throw new Error('计时打点配置未初始化');
@@ -1268,8 +1274,44 @@ async function readNativeControlState(sessionId: string, step: AppiumRecordedSte
   return checked;
 }
 
+async function executeExtended(sessionId: string, deviceId: string, step: AppiumRecordedStepRecord) {
+  return runExtendedOperation(step, {
+    ios: Boolean(replayContext.getStore()?.ios),
+    request: async (path, body, cleanup) => {
+      const result = await appiumRequest<AppiumValueResponse<unknown>>(`/session/${sessionId}${path}`, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }, { timeoutMs: cleanup ? 3000 : DEFAULT_NODE_TIMEOUT_MS, ignoreAbort: cleanup });
+      return result.value;
+    },
+    elements: async target => withElementDeadline(Math.min(5000, Math.max(1000, target.timeoutMs ?? 5000)), async () => {
+      await useStepHierarchy(sessionId, target);
+      const result = await appiumNodeRequest<AppiumValueResponse<Record<string,string>[]>>(`/session/${sessionId}/elements`, { method: 'POST', body: JSON.stringify(toAppiumUsing(target.selector!)) });
+      if (!Array.isArray(result.value)) throw new Error('组件查询返回无效');
+      return result.value.map(item => item[ELEMENT_KEY] || item.ELEMENT || '').filter(Boolean);
+    }),
+    swipe: async direction => {
+      const result = await appiumNodeRequest<AppiumValueResponse<{width: number; height: number}>>(`/session/${sessionId}/window/size`);
+      const { width, height } = result.value || { width: 0, height: 0 };
+      if (!(width > 0 && height > 0)) throw new Error('设备尺寸无效');
+      const x = Math.round(width / 2), y = Math.round(height / 2);
+      const from = direction === 'down' ? [x, height * .75] : direction === 'up' ? [x, height * .25] : direction === 'right' ? [width * .75, y] : [width * .25, y];
+      const to = direction === 'down' ? [x, height * .25] : direction === 'up' ? [x, height * .75] : direction === 'right' ? [width * .25, y] : [width * .75, y];
+      await adbSwipe(deviceId, { startX: Math.round(from[0]), startY: Math.round(from[1]), endX: Math.round(to[0]), endY: Math.round(to[1]), duration: 500 });
+    },
+    wait, checkStopped: throwIfReplayStopped,
+    setVariable: (name, value, sensitive) => {
+      const scope = variableContext.getStore();
+      if (!scope) throw new Error('变量作用域未初始化');
+      scope.set({ name, value, sensitive }, true);
+    },
+  });
+}
+
 async function evaluateCondition(sessionId: string, deviceId: string, step: AppiumRecordedStepRecord) {
   step = resolveVariableStep(step);
+  if (isExtendedOperation(step.type)) {
+    const result = await executeExtended(sessionId, deviceId, step);
+    if (typeof result !== 'boolean') throw new Error('扩展判断未返回有效结果');
+    return result;
+  }
   if (step.type === 'loop') {
     if (step.loop?.exitWhen === 'never') return false;
     const selector = toAppiumUsing(step.selector!);

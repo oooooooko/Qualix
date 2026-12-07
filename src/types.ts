@@ -3,7 +3,7 @@ import type { AiPromptPreset } from './appium-recorder/ai-prompt-presets';
 import type { AiRecognitionModel } from './appium-recorder/ai-recognition';
 import type { AiDeduplicationConfig } from './appium-recorder/ai-deduplication';
 
-export type MenuKey = 'analysis' | 'midscene' | 'config' | 'appium' | 'ai-orchestration' | 'about';
+export type MenuKey = 'analysis' | 'config' | 'appium' | 'experimental' | 'ai-orchestration' | 'about';
 export type SidebarMode = 'expanded' | 'collapsed' | 'hover';
 
 export type AppiumVersionInfo = {

@@ -385,7 +385,28 @@ When exporting a script containing connection relationships, the connection scri
 
 The main script and the connection script in the same playback are associated with timers through IDs; timers with the same name but different IDs do not affect each other and are reinitialized for each playback. An error will be reported when the process has not started or ended. When the loop executes the same start node again, the timer of the ID will be reset, and `run` will be automatically increased; if it has not yet ended, the output of `restarted: true` will be restarted. Generate new IDs when copying a node group or script that contains the start node, and update the associations copied together; batch imports also update cross-script associations synchronously. Copy the point or end node individually to retain the original ID, and reselect it when you need to use another timer. Abnormal abort does not automatically make up the completion time, and the missing business stages should be clearly stated in the log.
 
-## 6. Old script compatible nodes
+## 6. Extended Operations
+
+The original orchestration page and Labs → New Orchestration share these operations and script formats. Select a dot on the new canvas to enable its operation library. All dots start gray; only one insertion point is highlighted at a time. Adding a node clears the selection. The original page keeps its plus menus.
+
+| Operation | Configuration and Result | Platform |
+| --- | --- | --- |
+| Scroll to Find Element | Set a unique locator, search direction, maximum scroll attempts and timeout. Scrolls in the screen center. Finding a visible target follows true; reaching a limit follows false. Ambiguous locators or connection errors fail. | Android / iOS |
+| Check Attribute | Compare a native attribute using equals, not equal, contains, greater than or less than, following true or false. Missing attributes or invalid numbers fail. Attribute names differ by platform. | Android / iOS |
+| Wait for Attribute | Poll the locator and attribute until the condition is met. Timeout fails. | Android / iOS |
+| Keyboard Action | Hide the keyboard or trigger Search, Done, Next or Enter. iOS uses system keyboard buttons and fails if unavailable. Custom keyboards can use element clicks. | Android / iOS |
+| Move to Background | The target must be in the foreground. 0 seconds leaves it in the background; a positive duration waits and restores it. Stopping the flow cancels restoration. | Android / iOS |
+| Activate App | Bring an app to the foreground, launching it if needed. The previous page is not guaranteed. | Android / iOS |
+| Open URL / Deep Link | Provide a URL with its scheme and an optional target app. Variable references are supported. The app must handle the link. iOS requires iOS 16.4+, Xcode 14.3+ and compatible WDA. | Android / iOS |
+| Double Tap | Locate a unique target element and double tap it. | Android / iOS |
+| Read / Write Clipboard | Read into a script variable or write text. Reads are sensitive by default. iOS temporarily activates WDA and restores the previous app. Custom signing requires the actual WDA Bundle ID. | Android / iOS |
+| Check App State | Check whether an app is not installed, not running, in the background or in the foreground, following true or false. | Android / iOS |
+| Network Connectivity | Enable, disable or keep Wi-Fi, mobile data and airplane mode. Verifies switch states, not internet access. Wireless devices or automation sessions may disconnect. Original settings are not restored automatically. | Android only |
+| App Permissions | Enter full permission names separated by commas or newlines, then grant or revoke them. Only declared permissions supporting runtime grants are supported. This does not replace permission dialog tests. | Android only |
+
+Text parameters support `{{variableName}}`, including URLs, expected attribute values and clipboard text. Variable names and attribute names use fixed configuration.
+
+## 7. Legacy Script Nodes
 
 The following types may still appear in old scripts, but are not separate new entries in the current main action menu.
 
@@ -397,7 +418,7 @@ The following types may still appear in old scripts, but are not separate new en
 | Screenshot | Save device screenshots during execution, independent of the report screenshot switch; sensitive runs do not save screenshot files. The screenshot is stored at `.midscene-app/screenshots` in the application data root directory. |
 | Old version screen change node | Keep historical configuration compatible. The new process recommends using named paired start/end nodes and should not directly copy the old single-node configuration. |
 
-## 7. Process tools that are not execution nodes
+## 8. Flow Tools That Are Not Execution Nodes
 
 - **Start:** Indicates the process entry, add the first operation through the "+" below, and is not a substitute for "Start App".
 - **Merge branches:** Connect subsequent public operations of branches to a common path, supporting two-way selection; the merge button can be switched to cancel the merge. It changes the connection relationship and does not perform device operations.
@@ -405,7 +426,7 @@ The following types may still appear in old scripts, but are not separate new en
 - **Search and Positioning:** Find nodes by name, operation type, positioning content or log keywords, locate and highlight them without changing the layout.
 - **Restore location, process overview:** Adjust the canvas display without changing the execution order.
 
-## 8. Common combinations
+## 9. Common Combinations
 
 | Goals | Sample Process |
 | --- | --- |

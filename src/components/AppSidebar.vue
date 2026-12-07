@@ -36,8 +36,9 @@ watch(collapsed, value => {
       :collapse-transition="false" class="layout-menu" @select="$emit('select', $event)">
       <el-menu-item index="appium" :aria-label="t('测试编排')"><el-icon><Monitor /></el-icon><template #title>{{ t('测试编排') }}</template></el-menu-item>
       <el-menu-item index="ai-orchestration" :aria-label="t('AI 编排')"><el-icon><MagicStick /></el-icon><template #title>{{ t('AI 编排') }}<span class="layout-menu__new">Beta</span></template></el-menu-item>
-      <el-sub-menu index="laboratory" :aria-label="t('实验室')"><template #title><el-icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 3h6M10 3v7L4.6 18.8A1.5 1.5 0 0 0 5.9 21h12.2a1.5 1.5 0 0 0 1.3-2.2L14 10V3M7 15h10" /></svg></el-icon><span>{{t('实验室')}}</span></template>
-        <el-menu-item index="midscene" aria-label="Midscene"><el-icon><Monitor /></el-icon><template #title>Midscene</template></el-menu-item>
+      <el-sub-menu index="laboratory" :aria-label="t('实验室')">
+        <template #title><el-icon><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 3h6M10 3v7L4.6 18.8A1.5 1.5 0 0 0 5.9 21h12.2a1.5 1.5 0 0 0 1.3-2.2L14 10V3M7 15h10" /></svg></el-icon><span>{{ t('实验室') }}</span></template>
+        <el-menu-item index="experimental" :aria-label="t('新版编版')"><el-icon><Monitor /></el-icon><template #title>{{ t('新版编版') }}</template></el-menu-item>
       </el-sub-menu>
       <el-sub-menu index="overview" :aria-label="t('概览')">
         <template #title><el-icon><Grid /></el-icon><span>{{ t("概览") }}</span></template>

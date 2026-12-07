@@ -316,3 +316,11 @@ Frequently asked questions have been independently organized into [FAQ.md](./FAQ
 - Clicking on the coordinates is only used as a guide.
 - Fill in notes such as "Login Button" and "Account Input Box" for key nodes to facilitate viewing of processes and reports.
 - After playback fails, first check the failed node, Activity and selector in "Playback Output", and then open the Markdown report in `output` to view the complete configuration.
+
+## New Orchestration in Labs
+
+Labs → New Orchestration places the operation library on the left, the flow canvas in the middle, and device preview and element tree on the right. It shares scripts and execution capabilities with the original page while preserving separate editing state. Side panels can be collapsed and resized. Narrow layouts use a device inspector drawer with preview and tree tabs.
+
+Select an insertion dot on the canvas, then choose an operation from the left. All dots start gray; only the selected point is highlighted. Click it again to deselect. Adding a node or changing the flow clears the selection. Existing insertion rules apply to the main flow, branches, loops and merged paths. Node settings expand inside the canvas. The original layout and plus menus remain available.
+
+Both pages support scroll-to-find, attribute checks and waits, keyboard actions, background and foreground transitions, deep links, double tap, clipboard access and app-state checks. Network switching and direct permission changes support Android only. See [Extended Operations](./FLOW_NODES.en.md#6-extended-operations) for settings and platform limits.

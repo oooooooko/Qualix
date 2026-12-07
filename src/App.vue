@@ -18,7 +18,6 @@ import AppHeader from './components/AppHeader.vue';
 import AppPreferences from './components/AppPreferences.vue';
 import AppSidebar from './components/AppSidebar.vue';
 import FlowAppearanceSettings from './components/config/FlowAppearanceSettings.vue';
-const NativeMidscenePage = defineAsyncComponent(() => import('./pages/NativeMidscenePage.vue'));
 const AppiumPage = defineAsyncComponent(() => import('./appium-recorder/AppiumPage.vue'));
 const AiOrchestrationPage = defineAsyncComponent(() => import('../ai-flow/ui/AiWorkspacePage.vue'));
 const AnalysisPage = defineAsyncComponent(() => import('./pages/AnalysisPage.vue'));
@@ -27,19 +26,18 @@ const HelpCenter = defineAsyncComponent(() => import('./components/help/HelpCent
 const menuItems = [
   { key: 'appium', label: '测试编排', icon: Monitor },
   { key: 'ai-orchestration', label: 'AI 编排', icon: MagicStick },
-  { key: 'midscene', label: 'Midscene', icon: Monitor },
+  { key: 'experimental', label: '新版编版', icon: Monitor },
   { key: 'analysis', label: '分析页', icon: DataAnalysis },
   { key: 'config', label: '参数配置', icon: Setting },
   { key: 'about', label: '关于', icon: InfoFilled },
 ] as const;
-const storedValue = localStorage.getItem('qualix:active-menu') || localStorage.getItem('android-midscene-automation:active-menu');
-const stored = ['generator','automation','midscene-config'].includes(storedValue || '') ? 'midscene' : storedValue;
+const stored = localStorage.getItem('qualix:active-menu') || localStorage.getItem('android-midscene-automation:active-menu');
 const activeMenu = ref<MenuKey>(menuItems.some(item => item.key === stored) ? stored as MenuKey : 'ai-orchestration');
 const visitedMenus = reactive(new Set<MenuKey>([activeMenu.value]));
 const openMenus = ref<MenuKey[]>(menuItems.map(item => item.key));
 const visibleMenuItems = computed(() => openMenus.value.map(key => menuItems.find(item => item.key === key)!));
 const activeMenuLabel = computed(() => menuItems.find(item => item.key === activeMenu.value)!.label);
-const sidebarMode = shallowRef<SidebarMode>('expanded');
+const sidebarMode = shallowRef<SidebarMode>(activeMenu.value === 'experimental' ? 'collapsed' : 'expanded');
 const sidebarCollapsed = computed(() => sidebarMode.value !== 'expanded');
 const changelogRevision = changelog.split(/^## /m)[1]?.trim() || '';
 const readChangelogKey = 'qualix:read-changelog';
@@ -51,8 +49,8 @@ function markChangelogRead() {
 }
 const aiOrchestrationBusy = shallowRef(false);
 const aiDevicePreviewVisible = shallowRef(false);
+const experimentalBusy = shallowRef(false);
 const manualOrchestrationBusy = shallowRef(false);
-const midsceneBusy = shallowRef(false);
 const appiumScriptsRevision = shallowRef(0);
 const requestedAppiumScriptId = shallowRef('');
 const appPresets = ref<AppPreset[]>([]);
@@ -62,7 +60,11 @@ const resourceError = shallowRef('');
 const { ready: configReady, configForm, appiumAutoSave, isSavingModelConfig, testingModelKey, modelTestStatus, aiRecognitionModelConfigured, loadConfig, saveModelConfig, testModel } = useModelConfig();
 const { connectionError, reconnecting, reconnect, playgroundAvailable, playgroundPreviewError, playgroundDeviceId, playgroundFrameUrl, devicePreviewUrl, androidDevices, deviceInterfaceSize, refreshDevicePreview, tapDevice, swipeDevice, switchAndroidDevice, triggerDeviceKey } = useDevicePreview(activeMenu, aiDevicePreviewVisible);
 watch(activeMenu, key => { visitedMenus.add(key); if (!openMenus.value.includes(key)) openMenus.value.push(key); localStorage.setItem('qualix:active-menu', key); });
-function selectMenu(key: string) { if (menuItems.some(item => item.key === key)) activeMenu.value = key as MenuKey; }
+function selectMenu(key: string) {
+  if (!menuItems.some(item => item.key === key)) return;
+  activeMenu.value = key as MenuKey;
+  if (key === 'experimental') sidebarMode.value = 'collapsed';
+}
 function closeMenu(key: MenuKey) { if (openMenus.value.length < 2) return; const index = openMenus.value.indexOf(key); openMenus.value.splice(index, 1); if (activeMenu.value === key) activeMenu.value = openMenus.value[Math.max(0, index - 1)]; }
 function editAiScript(id: string) { requestedAppiumScriptId.value = id; activeMenu.value = 'appium'; }
 function resetAppPresetForm() { Object.assign(appPresetForm, { id: '', name: '', packageName: '', platform: 'universal' }); }
@@ -104,7 +106,7 @@ const deviceActions = [
       <AppHeader
         :page-label="t(activeMenuLabel)"
         :sidebar-collapsed="sidebarCollapsed"
-        :show-appium-actions="activeMenu === 'appium'"
+        :show-appium-actions="activeMenu === 'appium' || activeMenu === 'experimental'"
         @toggle-sidebar="sidebarMode = sidebarCollapsed ? 'expanded' : 'collapsed'"
       >
         <template #preferences>
@@ -136,7 +138,7 @@ const deviceActions = [
       </nav>
       <div v-if="connectionError" class="connection-status" role="status"><span>{{ t(connectionError) }}</span><el-button link type="primary" :loading="reconnecting" @click="reconnect">{{ t('重新连接') }}</el-button></div>
       <div v-if="resourceError" class="connection-status" role="alert"><span>{{ t(resourceError) }}</span><el-button link @click="loadResources">{{ t('重试') }}</el-button></div>
-      <main class="page-body" :class="{ 'page-body--appium': activeMenu === 'appium' || activeMenu === 'ai-orchestration' || activeMenu === 'midscene', 'page-body--config': activeMenu === 'config' }">
+      <main class="page-body" :class="{ 'page-body--appium': activeMenu === 'appium' || activeMenu === 'experimental' || activeMenu === 'ai-orchestration', 'page-body--config': activeMenu === 'config' }">
         <AnalysisPage v-if="visitedMenus.has('analysis')" v-show="activeMenu === 'analysis'" :active="activeMenu === 'analysis'" />
         <ConfigPage v-if="visitedMenus.has('config') && configReady" v-show="activeMenu === 'config'" :config-form="configForm" :app-presets="appPresets" :app-preset-form="appPresetForm" :testing-model-key="testingModelKey" :is-saving-model-config="isSavingModelConfig" :is-saving-app-preset="isSavingAppPreset" :model-test-status="modelTestStatus" :appium-save-status="appiumAutoSave.status.value" :appium-save-failed="appiumAutoSave.failed.value"
           @retry-appium-save="appiumAutoSave.retry" @test-model="testModel" @save-model-config="saveModelConfig" @save-app-preset="saveAppPreset" @edit-app-preset="editAppPreset" @delete-app-preset="removeAppPreset" @cancel-app-preset-edit="resetAppPresetForm" />
@@ -144,7 +146,7 @@ const deviceActions = [
           v-if="visitedMenus.has('appium')"
           v-show="activeMenu === 'appium'"
           :active="activeMenu === 'appium'"
-          :external-busy="aiOrchestrationBusy || midsceneBusy"
+          :external-busy="aiOrchestrationBusy || experimentalBusy"
           :scripts-revision="appiumScriptsRevision"
           :requested-script-id="requestedAppiumScriptId"
           @busy-change="manualOrchestrationBusy = $event"
@@ -174,9 +176,42 @@ const deviceActions = [
           :swipe-device="swipeDevice"
         />
 
+        <AppiumPage
+          v-if="visitedMenus.has('experimental')"
+          v-show="activeMenu === 'experimental'"
+          :active="activeMenu === 'experimental'"
+          :experimental="true"
+          :external-busy="aiOrchestrationBusy || manualOrchestrationBusy"
+          :scripts-revision="appiumScriptsRevision"
+          @busy-change="experimentalBusy = $event"
+          :app-presets="appPresets"
+          :ai-recognition-model-configured="aiRecognitionModelConfigured"
+          :ai-prompt-presets="configForm.appium.aiPromptPresets"
+          :report-summary="configForm.appium.reportSummary"
+          :flow-background-color="configForm.appium.flowBackgroundColor"
+          :flow-node-color="configForm.appium.flowNodeColor"
+          :flow-node-border-color="configForm.appium.flowNodeBorderColor"
+          :flow-line-color="configForm.appium.flowLineColor"
+          :flow-line-style="configForm.appium.flowLineStyle"
+          :flow-layout-direction="configForm.appium.flowLayoutDirection"
+          :device-actions="deviceActions"
+          :playground-available="playgroundAvailable"
+          :playground-device-id="playgroundDeviceId"
+          :playground-frame-url="activeMenu === 'experimental' ? playgroundFrameUrl : ''"
+          :playground-preview-error="playgroundPreviewError"
+          :device-preview-url="activeMenu === 'experimental' ? devicePreviewUrl : ''"
+          :android-devices="androidDevices"
+          :device-width="deviceInterfaceSize.width"
+          :device-height="deviceInterfaceSize.height"
+          :switch-android-device="switchAndroidDevice"
+          :trigger-device-key="triggerDeviceKey"
+          :refresh-device-preview="refreshDevicePreview"
+          :swipe-device="swipeDevice"
+        />
+
         <AiOrchestrationPage v-if="visitedMenus.has('ai-orchestration')" v-show="activeMenu === 'ai-orchestration'"
           :system-config="configForm" @settings-saved="reloadSettings" :active="activeMenu === 'ai-orchestration'" :app-presets="appPresets" :model-configured="aiRecognitionModelConfigured"
-          :external-busy="manualOrchestrationBusy || midsceneBusy" :appearance="configForm.appium" :device-id="playgroundDeviceId" :available="playgroundAvailable"
+          :external-busy="manualOrchestrationBusy || experimentalBusy" :appearance="configForm.appium" :device-id="playgroundDeviceId" :available="playgroundAvailable"
           :switch-android-device="switchAndroidDevice" :trigger-device-key="triggerDeviceKey" :refresh-device-preview="refreshDevicePreview" :swipe-device="swipeDevice"
           :devices="androidDevices" :frame-url="playgroundFrameUrl" :image-url="devicePreviewUrl" :preview-error="playgroundPreviewError"
           :device-actions="deviceActions" :device-width="deviceInterfaceSize.width" :device-height="deviceInterfaceSize.height"
@@ -184,7 +219,6 @@ const deviceActions = [
           @configure="activeMenu = 'config'" @switch-device="switchAndroidDevice" @trigger-key="triggerDeviceKey" @refresh-preview="refreshDevicePreview"
           @tap="tapDevice($event.x, $event.y)" @swipe="swipeDevice($event.startX, $event.startY, $event.endX, $event.endY, $event.duration)" />
 
-        <NativeMidscenePage v-if="visitedMenus.has('midscene')" v-show="activeMenu==='midscene'" :active="activeMenu==='midscene'" @busy-change="midsceneBusy=$event" />
         <HelpCenter v-if="visitedMenus.has('about')" v-show="activeMenu === 'about'" :active="activeMenu === 'about'" :has-unread-changelog="hasUnreadChangelog" @read-changelog="markChangelogRead" />
       </main>
     </div>

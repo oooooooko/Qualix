@@ -1,3 +1,4 @@
+import type { ExtendedOperation, ExtendedOperationConfig } from './extended-operations';
 import type { AiInvalidResultBranch, AiObservationConfig } from './ai-recognition';
 import type { TestVariable, VariableExtraction, ScriptReturn } from './variables';
 import type { ImageCheckConfig } from './image-check';
@@ -74,7 +75,9 @@ export type AppiumNode = {
 export type AppiumRecordedStep = {
   mergeUndo?: BranchMergeUndo;
   id: string;
+  operation?: ExtendedOperationConfig;
   type:
+    | ExtendedOperation
     | 'tap'
     | 'input'
     | 'tapIfExists'

@@ -30,7 +30,7 @@ const date = (value: string) => value && Number.isFinite(Date.parse(value)) ? ne
 <template>
   <section class="report-analysis" :aria-label="t('{0} 测试报告分析', { 0: title })">
     <div class="report-analysis__heading">
-      <div><h2>{{ title }} {{ t("测试报告") }}</h2><p>{{ t("现有脚本") }} {{ summary.scripts }} {{ t("个 · 其中") }} {{ summary.testedScripts }} {{ t("个在所选范围内有执行记录") }}</p></div>
+      <div><h2>{{ title }} {{ t("测试报告") }}</h2></div>
       <el-input v-model="search" clearable :placeholder="t('搜索脚本名称')" :aria-label="t('搜索 {0} 脚本', { 0: title })" class="report-analysis__search" />
     </div>
     <div class="report-analysis__metrics">
@@ -61,7 +61,6 @@ const date = (value: string) => value && Number.isFinite(Date.parse(value)) ? ne
 .report-analysis { padding: 20px; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow-card); min-width: 0; }
 .report-analysis__heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 h2 { margin: 0; font-size: 17px; font-weight: 600; }
-p { margin: 8px 0 0; color: var(--ui-text-secondary); font-size: 12px; }
 .report-analysis__search { width: 220px; }
 .report-analysis__metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 24px 0; }
 .report-analysis__metrics > div { border-right: 1px solid var(--ui-border); padding-left: 16px; }

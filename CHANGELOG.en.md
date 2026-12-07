@@ -2,8 +2,13 @@
 
 [简体中文](./CHANGELOG.md) | [English](./CHANGELOG.en.md)
 
+## [2.1.6]
+- [Appium] Add Scroll to Find Element, Check Attribute, Wait for Attribute, Keyboard Action, Move to Background, Activate App, Open URL / Deep Link, Double Tap, Read / Write Clipboard, Check App State, Network Connectivity and App Permissions. Group them under Element Actions, Device Actions and Waits & Assertions. Network switching and direct permission changes support Android only; iOS uses WDA for the other operations, with applicable limitations documented.
+- [Laboratory] Add New Orchestration with a three-column layout: an operation library on the left, a flow canvas in the center and a device inspector on the right.
+- [Laboratory] Remove the Midscene page, startup service and dedicated dependencies, and remove its current feature descriptions from the guides. Preserve compatibility with legacy data directories and launch commands.
+
 ## [2.1.5]
-- [Appium]脚本入口支持分别编辑 App 包名和 Activity / Bundle ID；Android Activity 自动补充包名，兼容已有完整格式；iOS 入口 Bundle ID 改为选填，App 包名保持必填。
+- [Appium] Allow the script entry to edit the app package and Activity / Bundle ID separately. Automatically prefix Android activities with the package name while accepting existing fully qualified values. Make the iOS entry Bundle ID optional while keeping the app package required.
 
 ## [2.1.4]
 - [Publishing] Add GitHub Actions and npm Trusted Publishing to build and publish automatically when a version tag is pushed, then verify the version and latest tag on the official npm registry without storing an npm publishing token.

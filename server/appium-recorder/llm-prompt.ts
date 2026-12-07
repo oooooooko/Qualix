@@ -1,3 +1,4 @@
+import { validateExtendedOperation } from '../../src/appium-recorder/extended-operations';
 import { makeLlmTranslator } from './llm-translation';
 import { normalizeLocale, type Locale } from '../../locales';
 import { actionDescriptions } from '../../src/appium-recorder/action-descriptions';
@@ -25,6 +26,7 @@ export function validateFlow(script: AppiumScriptDraft) {
   for (const step of script.steps) {
     if (!step || typeof step.id !== 'string' || !step.id.trim() || typeof step.label !== 'string'
       || !Object.hasOwn(llmNodeReferences, step.type)) throw new Error(`脚本「${script.name}」包含无效节点`);
+    validateExtendedOperation(step);
     if (byId.has(step.id)) throw new Error(`脚本「${script.name}」节点 ID 重复：${step.id}`);
     byId.set(step.id, step);
   }

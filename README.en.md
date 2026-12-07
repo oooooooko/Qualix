@@ -48,7 +48,6 @@ iOS manual orchestration and replay connect directly to a running WDA. See the c
 | --- | --- |
 | Test Orchestration | Android / iOS component-tree selection, action recording, flow editing, script saving and replay |
 | AI Orchestration Beta | Flow Orchestration / Autonomous Tasks on locally connected Android devices, with Flash / Pro, independent histories, task queues, notes, plans and recording playback |
-| Laboratory → Midscene | The original official v1.17.5 Android Playground for device connection, model settings and action results |
 | Overview → Analytics | Pass rates, duration and trends from orchestration scripts and replay records |
 | Settings | Device environment, iOS connections, app platforms, model services, canvas appearance and reports |
 
@@ -71,13 +70,11 @@ iproxy 8100:8100 9100:9100
 
 Qualix connects to an already running WDA; install, sign and start WDA through Xcode. See [Preparing an iOS connection](./IOS_SETUP.en.md) for complete setup and troubleshooting steps.
 
-iOS currently does not support Android-only keys, Activity waits, clearing app data, the Android gallery, native checked-state checks, UiAutomator locators or replay video recording. AI flow generation, Autonomous Tasks, the Android Playground in Laboratory and remote agents currently support Android only.
+iOS currently does not support Android-only keys, Activity waits, clearing app data, the Android gallery, native checked-state checks, UiAutomator locators or replay video recording. AI flow generation, Autonomous Tasks and remote agents currently support Android only.
 
 ## New AI workspace
 
 AI orchestration has a unified task home and workspace. Choose Flow Orchestration or Autonomous Tasks in New before sending. The workspace has one conversation area; opening history restores the matching type automatically. Flow tasks automatically show the canvas; autonomous tasks show live action history, plan progress and execution results. Both modes can open a draggable preview window using Device Preview beside History. Queues and notes have direct entries without a More menu. Flow tasks default to sending screenshots, with a checkbox at the top-right of the New input area to turn them off. Autonomous tasks always send screenshots. Image input is verified when sending screenshots. Only autonomous tasks record and play video; flow tasks do not record video. Flow Orchestration generates editable, saved and replayable Appium scripts. Autonomous Tasks acts directly on screenshots and coordinates, saving tasks and results without producing Appium nodes. Switching preserves each view. Conversations, tasks, notes, plans and recording references remain separate. Device and model settings are shared, with exclusive access to each device during execution.
-
-Midscene in Laboratory runs the original official v1.17.5 Android Playground without changing its page. Select a device in the official connection panel and configure the model in its top-right settings. Playground manages its own configuration and history separately from both AI orchestration modes.
 
 Select the target app in the chat panel on the right and describe the test. Script names are generated automatically. Device preview is on the left; the existing flow editor in the middle supports search, zoom, editing, saving and running. Completed scripts also appear in the manual script library.
 
@@ -99,7 +96,7 @@ Existing user data paths and the `ANDROID_MIDSCENE_DATA_ROOT` environment variab
 
 Up to 20 tasks may be pending. Existing time and action budgets still apply. Stopped or failed tasks retain executed steps for editing. CAPTCHAs, missing credentials or unrecoverable login failures should be reported as blockers rather than successful tests.
 
-`.midscene-app/ai-autonomy.sqlite` independently stores autonomous tasks, histories, plans, notes and model call records; screenshots are saved under `ai-autonomy-images`. Official Midscene runs in a separate process with runtime files under `.midscene-app/native-midscene`.
+`.midscene-app/ai-autonomy.sqlite` independently stores autonomous tasks, histories, plans, notes and model call records; screenshots are saved under `ai-autonomy-images`.
 
 ## Documentation and checks
 
@@ -235,8 +232,13 @@ If it still fails:
 
 # Changelog
 
+## [2.1.6]
+- [Appium] Add Scroll to Find Element, Check Attribute, Wait for Attribute, Keyboard Action, Move to Background, Activate App, Open URL / Deep Link, Double Tap, Read / Write Clipboard, Check App State, Network Connectivity and App Permissions. Group them under Element Actions, Device Actions and Waits & Assertions. Network switching and direct permission changes support Android only; iOS uses WDA for the other operations, with applicable limitations documented.
+- [Laboratory] Add New Orchestration with a three-column layout: an operation library on the left, a flow canvas in the center and a device inspector on the right.
+- [Laboratory] Remove the Midscene page, startup service and dedicated dependencies, and remove its current feature descriptions from the guides. Preserve compatibility with legacy data directories and launch commands.
+
 ## [2.1.5]
-- [Appium]脚本入口支持分别编辑 App 包名和 Activity / Bundle ID；Android Activity 自动补充包名，兼容已有完整格式；iOS 入口 Bundle ID 改为选填，App 包名保持必填。
+- [Appium] Allow the script entry to edit the app package and Activity / Bundle ID separately. Automatically prefix Android activities with the package name while accepting existing fully qualified values. Make the iOS entry Bundle ID optional while keeping the app package required.
 
 ## [2.1.4]
 - [Publishing] Add GitHub Actions and npm Trusted Publishing to build and publish automatically when a version tag is pushed, then verify the version and latest tag on the official npm registry without storing an npm publishing token.

@@ -1,3 +1,4 @@
+import type { ExtendedOperation } from './extended-operations';
 import { Position, type Edge, type Node } from '@vue-flow/core';
 import * as dagre from '@dagrejs/dagre';
 import type { AppiumRecordedStep } from './types';
@@ -12,6 +13,7 @@ const dagreApi = ((dagre as DagreApi & { default?: DagreApi }).layout
 export type FlowKind = 'action' | 'condition' | 'assertion';
 export type FlowBranch = 'yes' | 'no';
 export type InsertAction =
+  | ExtendedOperation
   | 'delay'
   | 'tap'
   | 'input'
@@ -57,6 +59,8 @@ export type InsertAction =
   | 'visualChangeStart'
   | 'visualChangeEnd'
   | 'visualChange';
+
+export type FlowInsertionPoint = { id: string; afterIndex: number; beforeStepId?: string; branch?: FlowBranch; conditionIndex?: number };
 
 export const PASTE_COMMAND = '__paste_flow_nodes__';
 export const FLOW_STEP_NODE_WIDTH = 340;

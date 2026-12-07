@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ExtendedOperationSettings from './components/ExtendedOperationSettings.vue';
+import { defaultOperation, extendedElementOperations, extendedOperationLabels, isExtendedOperation, validateExtendedOperation } from './extended-operations';
 import { locale, t } from '../i18n';
 import { computed, h, nextTick, onMounted, onUnmounted, provide, reactive, shallowRef, useTemplateRef, watch } from 'vue';
 import { flowBackgroundKey, normalizeFlowBackground, flowLineColorKey, normalizeFlowLineColor, flowLineStyleKey, normalizeFlowLineStyle, type FlowLineStyle, flowLayoutDirectionKey, normalizeFlowLayoutDirection, type FlowLayoutDirection, flowNodeColorKey, normalizeFlowNodeColor, flowNodeBorderColorKey, normalizeFlowNodeBorderColor } from './flow-appearance';
@@ -38,6 +40,9 @@ import {
   tapAppiumDevice,
 } from './api';
 import ComponentInspector from './components/ComponentInspector.vue';
+import ExperimentalWorkspace from './components/ExperimentalWorkspace.vue';
+import OperationLibrary from './components/OperationLibrary.vue';
+import { PASTE_COMMAND } from './flow-graph';
 import RecorderWorkspace from './components/RecorderWorkspace.vue';
 import FlowCanvas from './components/FlowCanvas.vue';
 import LongPressSettings from './components/LongPressSettings.vue';
@@ -57,7 +62,6 @@ import ScriptListItems from './components/ScriptListItems.vue';
 import ScriptPlatformIcon from './components/ScriptPlatformIcon.vue';
 import { assertLinkedScriptPlatforms, assertScriptPlatform, scriptPlatform, type ScriptPlatform } from './platform';
 import { assertIosSteps, iosUnsupportedActions } from '../ios/capabilities';
-import LlmPromptActions from './components/LlmPromptActions.vue';
 import VisualChangeDialog from './components/VisualChangeDialog.vue';
 import ImageCheckDialog from './components/ImageCheckDialog.vue';
 import AiRecognitionTestDialog from './components/AiRecognitionTestDialog.vue';
@@ -134,6 +138,7 @@ const props = defineProps<{
   flowLineStyle?: FlowLineStyle;
   flowLayoutDirection?: FlowLayoutDirection;
   active: boolean;
+  experimental?: boolean;
   canvasOnly?: boolean;
   canvasDraft?: AppiumScriptDraft | null;
   canvasScriptId?: string;
@@ -184,11 +189,13 @@ const scripts = shallowRef<AppiumRecordedScript[]>([]);
 const selectedScriptId = shallowRef('');
 const scriptListSelectedId = shallowRef('');
 watch(selectedScriptId, id => { scriptListSelectedId.value = id; });
+const insertionSelected = shallowRef(false);
+function libraryActionDisabled(action: InsertAction) { return recordedStepsRef.value?.isLibraryActionDisabled(action) ?? true; }
 const recordedStepsRef = useTemplateRef('recordedStepsRef');
 const newScriptDialogVisible = shallowRef(false);
 const scriptEntryDialogVisible = shallowRef(false);
 const newScriptRevision = shallowRef(0);
-const storedWorkbenchTab = props.canvasOnly ? null : window.localStorage.getItem(WORKBENCH_TAB_STORAGE_KEY);
+const storedWorkbenchTab = props.canvasOnly ? null : window.localStorage.getItem(props.experimental ? 'qualix:experimental-workbench-tab' : WORKBENCH_TAB_STORAGE_KEY);
 const activeWorkbenchTab = shallowRef<'recording' | 'scripts' | 'variables'>(storedWorkbenchTab === 'scripts' ? 'scripts' : storedWorkbenchTab === 'variables' ? 'variables' : 'recording');
 const steps = shallowRef<AppiumRecordedStep[]>([]);
 const aiRecognitionTestStep = shallowRef<AppiumRecordedStep | null>(null);
@@ -1502,6 +1509,31 @@ async function addAction(
     ElMessage.warning(t("清理 App 缓存只能从开始节点添加"));
     return;
   }
+  if (isExtendedOperation(action)) {
+    const originalSteps = steps.value;
+    const originalApp = form.appPackage;
+    const step = reactive<AppiumRecordedStep>({ id: createStepId(), type: action, label: extendedOperationLabels[action],
+      value: ['backgroundApp','activateApp','deepLink','appState','permissions'].includes(action) ? form.appPackage : undefined,
+      selector: extendedElementOperations.has(action) ? { ...(selectedNode.value?.selector || { strategy: 'id', value: '' }) } : undefined,
+      timeoutMs: 30000, operation: defaultOperation(action),
+      flow: { nodeKind: ['scrollFind','attributeCheck','appState'].includes(action) ? 'condition' : 'action' },
+    });
+    const accepted = await ElMessageBox({
+      title: t(extendedOperationLabels[action]),
+      customClass: 'extended-operation-dialog',
+      message: h(ElForm, { labelPosition: 'top', size: 'large' }, () => h(ExtendedOperationSettings, { step, platform: form.platform, onUpdate: patch => Object.assign(step, patch) })),
+      showCancelButton: true, confirmButtonText: t('添加'), cancelButtonText: t('取消'), closeOnClickModal: false,
+      beforeClose: (result, _instance, done) => {
+        if (result === 'confirm') { try { validateExtendedOperation(step); } catch (error) { ElMessage.warning(t((error as Error).message)); return; } }
+        done();
+      },
+    }).then(() => true).catch(() => false);
+    if (accepted && !recordingLocked.value) {
+      if (steps.value !== originalSteps || form.appPackage !== originalApp) { ElMessage.warning(t('流程已变化，请重新选择插入位置')); return; }
+      return insertStep(JSON.parse(JSON.stringify(step)), index, branchTarget);
+    }
+    return;
+  }
   if (action === 'runScript') {
     openLinkedScriptDialog(index, branchTarget);
     return;
@@ -2062,7 +2094,7 @@ async function editInputStep(index: number) {
 function setActiveWorkbenchTab(tab: string | number) {
   const nextTab = tab === 'scripts' ? 'scripts' : tab === 'variables' ? 'variables' : 'recording';
   activeWorkbenchTab.value = nextTab;
-  if (!props.canvasOnly) window.localStorage.setItem(WORKBENCH_TAB_STORAGE_KEY, nextTab);
+  if (!props.canvasOnly) window.localStorage.setItem(props.experimental ? 'qualix:experimental-workbench-tab' : WORKBENCH_TAB_STORAGE_KEY, nextTab);
 }
 
 function loadScript(script: AppiumRecordedScript) {
@@ -2349,6 +2381,7 @@ async function saveScript() {
   const wasNew = !selectedScriptId.value;
   saving.value = true;
   try {
+    for (const step of steps.value) validateExtendedOperation(step);
     validateVariables(scriptVariables.value);
     await validateRandomValueTargets();
     const payload = await saveAppiumScript({
@@ -2618,7 +2651,10 @@ watch(
 
     </Teleport>
 
-    <RecorderWorkspace ref="workspaceRef" :canvas-only="canvasOnly">
+    <component :is="experimental ? ExperimentalWorkspace : RecorderWorkspace" ref="workspaceRef" :canvas-only="canvasOnly">
+      <template v-if="experimental" #operations>
+        <OperationLibrary :selected="insertionSelected" :clipboard-count="flowClipboardCount" :disabled="recordingLocked || activeWorkbenchTab !== 'recording'" :is-action-disabled="libraryActionDisabled" @select="recordedStepsRef?.insertAtPoint($event)" @paste="recordedStepsRef?.insertAtPoint(PASTE_COMMAND)" />
+      </template>
       <template #preview>
       <DevicePreviewPanel
         compact
@@ -2661,26 +2697,21 @@ watch(
           <el-tab-pane :label="t('当前录制')" name="recording">
             <div class="appium-workbench" :class="{ 'appium-workbench--canvas-only': canvasOnly }">
               <section v-if="!canvasOnly" class="appium-workbench__section appium-script-settings">
-                <div class="appium-section-title">
+                <div v-if="!experimental" class="appium-section-title">
                   <div class="appium-section-title__label">
                     <h3>{{ t("节点与脚本") }}</h3>
 
                   </div>
-                  <div class="appium-section-title__actions">
-                    <LlmPromptActions
-                      :draft="{ id: selectedScriptId || 'llm_draft', name: form.name.trim() || '当前录制流程', platform: form.platform, appPackage: form.appPackage, appActivity: form.appActivity, deviceId: '', steps, variables: scriptVariables }"
-                    />
-                  </div>
                 </div>
                 <div class="appium-side-form">
                   <div class="script-context-field">
-                    <label for="orchestration-script-name">{{ t('脚本名称') }}</label>
-                    <el-input id="orchestration-script-name" v-model="form.name" :disabled="externalExecutionBusy" :placeholder="t('脚本名称')" :aria-label="t('脚本名称')" :title="form.name" />
+                    <label :for="experimental ? 'experimental-script-name' : 'orchestration-script-name'">{{ t('脚本名称') }}</label>
+                    <el-input :id="experimental ? 'experimental-script-name' : 'orchestration-script-name'" v-model="form.name" :disabled="externalExecutionBusy" :placeholder="t('脚本名称')" :aria-label="t('脚本名称')" :title="form.name" />
                   </div>
                   <div class="script-context-field">
-                    <label for="orchestration-app">App</label>
+                    <label :for="experimental ? 'experimental-app' : 'orchestration-app'">App</label>
                   <el-select
-                    id="orchestration-app"
+                    :id="experimental ? 'experimental-app' : 'orchestration-app'"
                     v-model="selectedAppOption"
                     :disabled="externalExecutionBusy"
                     filterable
@@ -2713,7 +2744,8 @@ watch(
                   @edit-entry="editScriptEntry"
                   ref="recordedStepsRef"
                   :key="newScriptRevision"
-                  :canvas-id="canvasOnly ? 'ai-orchestration-flow' : 'appium-flow'"
+                  :point-insertion="experimental" @insertion-selected="insertionSelected = $event"
+                  :canvas-id="canvasOnly ? 'ai-orchestration-flow' : experimental ? 'experimental-flow' : 'appium-flow'"
                   :auto-fit="canvasOnly"
                   :layout-revision="canvasRevision"
                   :ai-recognition-model-configured="aiRecognitionModelConfigured"
@@ -2813,7 +2845,7 @@ watch(
           </el-tab-pane>
         </el-tabs>
       </el-card>
-    </RecorderWorkspace>
+    </component>
 
     <RunHistoryDialog v-if="historyScript" :script-id="historyScript.id" :script-name="historyScript.name" @close="historyScript = null" />
     <ScriptEntryDialog v-if="scriptEntryDialogVisible" :platform="form.platform" :app-package="form.appPackage"
@@ -2952,7 +2984,7 @@ watch(
             · {{ linkedScriptPreviewScript.steps.length }} {{ t("步") }} </span>
         </div>
         <FlowCanvas
-          :id="canvasOnly ? 'ai-linked-script-preview' : 'appium-linked-script-preview'"
+          :id="canvasOnly ? 'ai-linked-script-preview' : experimental ? 'experimental-linked-script-preview' : 'appium-linked-script-preview'"
           :ai-recognition-model-configured="aiRecognitionModelConfigured"
           class="appium-linked-script-preview-canvas"
           readonly

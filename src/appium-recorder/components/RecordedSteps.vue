@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PASTE_COMMAND } from '../flow-graph';
+import { insertActionGroups } from '../action-catalog';
 import { t } from '../../i18n';
 import { computed, nextTick, shallowRef, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -6,15 +8,17 @@ import { Aim, CopyDocument, FullScreen, Close, Delete } from '@element-plus/icon
 import { removeFlowSteps } from '../flow-remove';
 import type { AppiumRecordedStep } from '../types';
 import { createFlowClipboard } from '../flow-copy';
+import OperationLibrary from './OperationLibrary.vue';
 import FlowCanvas from './FlowCanvas.vue';
 import MergeBranchesDialog from './MergeBranchesDialog.vue';
 import FlowNodeSearch from './FlowNodeSearch.vue';
 import { searchFlowNodes } from '../flow-search';
 import { labelFlowStep } from '../flow-labels';
-import type { FlowActionGroup, FlowBranch, InsertAction } from '../flow-graph';
+import type { FlowActionGroup, FlowBranch, InsertAction, FlowInsertionPoint } from '../flow-graph';
 import { iosUnsupportedActions } from '../../ios/capabilities';
 
 const props = defineProps<{
+  pointInsertion?: boolean;
   appActivity?: string;
   appPackage?: string;
   platform?: 'android' | 'ios';
@@ -32,6 +36,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  insertionSelected: [selected: boolean];
   editEntry: [];
   remove: [index: number];
   copy: [indexes: number[]];
@@ -64,84 +69,6 @@ function focusSearchResult(id: string) { searchTargetId.value = id; searchFocusT
 watch(searchResults, (results) => {
   if (!results.some((result) => result.id === searchTargetId.value)) focusSearchResult(results[0]?.id || '');
 });
-
-const insertActionGroups: FlowActionGroup[] = [
-  {
-    title: '组件操作',
-    actions: [
-      { type: 'tap', label: '录制点击' },
-      { type: 'input', label: '录制输入' },
-      { type: 'extractVariable', label: '提取变量' },
-      { type: 'clearInput', label: '清空输入' },
-      { type: 'coordinateTap', label: '点击坐标' },
-      { type: 'longPress', label: '长按' },
-      { type: 'checkedState', label: '判断勾选' },
-      { type: 'textClick', label: '文字点击' },
-    ],
-  },
-  {
-    title: '设备操作',
-    actions: [
-      { type: 'keyBack', label: '系统返回' },
-      { type: 'keyHome', label: 'Home 键' },
-      { type: 'keyRecent', label: '最近任务' },
-      { type: 'keyPower', label: '电源键' },
-      { type: 'swipe', label: '滑动' },
-      { type: 'pinch', label: '双指缩放' },
-      { type: 'clearAppData', label: '清理 App 缓存' },
-      { type: 'launchApp', label: '启动 App' },
-      { type: 'stopApp', label: '杀死 APP' },
-      { type: 'openGallery', label: '启动相册' },
-    ],
-  },
-  {
-    title: '等待断言',
-    actions: [
-      { type: 'delay', label: '添加延时' },
-      { type: 'popupCondition', label: '判断存在' },
-      { type: 'tapIfExists', label: '存在则点击' },
-      { type: 'inputIfExists', label: '存在则输入' },
-      { type: 'clearIfExists', label: '存在则清空' },
-      { type: 'backIfExists', label: '存在则返回' },
-      { type: 'waitFor', label: '等待出现' },
-      { type: 'waitDisappear', label: '等待元素消失' },
-      { type: 'waitActivity', label: '等待 Activity' },
-      {
-        label: '检测画面变化',
-        actions: [
-          { type: 'visualChangeStart', label: '开始检测' },
-          { type: 'visualChangeEnd', label: '结束检测' },
-        ],
-      },
-    ],
-  },
-  {
-    title: '视觉识别',
-    actions: [
-      { type: 'aiRecognition', label: 'AI 识别' },
-      { type: 'imageCheck', label: '图像判断' },
-    ],
-  },
-  {
-    title: '流程控制',
-    actions: [
-      { type: 'randomValue', label: '获取随机值' },
-      { type: 'noop', label: '空节点' },
-      { type: 'endFlow', label: '终止流程' },
-      {
-        label: '循环',
-        actions: [
-          { type: 'loop', label: '有界循环' },
-          { type: 'continueLoop', label: '继续下一次循环' },
-          { type: 'breakLoop', label: '退出循环' },
-        ],
-      },
-      { type: 'log', label: '输出日志' },
-      { type: 'stopwatch', label: '计时打点' },
-      { type: 'runScript', label: '连接脚本' },
-    ],
-  },
-];
 
 const mainActionGroups = insertActionGroups.map((group) => ({
   ...group,
@@ -258,7 +185,25 @@ function resetMainFlowPosition() {
   mainResetViewToken.value += 1;
 }
 
-defineExpose({ resetMainFlowPosition });
+const insertionPoint = shallowRef<FlowInsertionPoint | null>(null);
+function selectInsertion(point: FlowInsertionPoint) {
+  insertionPoint.value = insertionPoint.value?.id === point.id ? null : point;
+  emit('insertionSelected', Boolean(insertionPoint.value));
+}
+function isLibraryActionDisabled(action: InsertAction) {
+  const point = insertionPoint.value;
+  return !point || (point.afterIndex < 0 ? isStartActionDisabled(action) : action === 'clearAppData' || isInsertActionDisabled(action));
+}
+function insertAtPoint(action: InsertAction | typeof PASTE_COMMAND) {
+  const point = insertionPoint.value;
+  if (!point || !canOpenInsertMenu() || (action !== PASTE_COMMAND && isLibraryActionDisabled(action))) return;
+  if (action === PASTE_COMMAND) {
+    if (props.clipboardCount) emit('paste', point.afterIndex, point.branch, point.beforeStepId);
+  } else if (point.branch) emit('insertBranchAction', point.afterIndex, point.branch, action);
+  else emit('insertAction', point.afterIndex, action, point.beforeStepId);
+}
+watch(() => props.steps, () => { insertionPoint.value = null; emit('insertionSelected', false); });
+defineExpose({ resetMainFlowPosition, insertAtPoint, isLibraryActionDisabled });
 
 function resetDialogFlowPosition() {
   dialogResetViewToken.value += 1;
@@ -339,6 +284,7 @@ function updateStep(index: number, step: AppiumRecordedStep) {
     </div>
 
     <FlowCanvas
+      :point-insertion="pointInsertion" :selected-insertion-id="insertionPoint?.id" @select-insertion="selectInsertion"
       :app-package="appPackage"
       :platform="platform"
       :app-activity="appActivity"
@@ -426,7 +372,10 @@ function updateStep(index: number, step: AppiumRecordedStep) {
           />
         </span></el-tooltip>
       </div>
+      <div class="flow-dialog-workspace" :class="{ 'flow-dialog-workspace--with-library': pointInsertion }">
+        <OperationLibrary v-if="pointInsertion" :selected="Boolean(insertionPoint)" :clipboard-count="clipboardCount || 0" :disabled="!canOpenInsertMenu()" :is-action-disabled="isLibraryActionDisabled" @select="insertAtPoint" @paste="insertAtPoint(PASTE_COMMAND)" />
       <FlowCanvas
+        :point-insertion="pointInsertion" :selected-insertion-id="insertionPoint?.id" @select-insertion="selectInsertion"
         :app-package="appPackage"
         :platform="platform"
         :app-activity="appActivity"
@@ -468,6 +417,7 @@ function updateStep(index: number, step: AppiumRecordedStep) {
         @update-step="(index, step) => updateStep(index, step)"
         @merge="mergeConditionId = steps[$event]?.id || ''"
       />
+      </div>
     </el-dialog>
     <MergeBranchesDialog :steps="steps" :condition-id="mergeConditionId" :disabled="mergeDisabled"
       @close="mergeConditionId = ''" @confirm="expandedStepIndex = null; emit('replaceSteps', $event)" />
@@ -475,6 +425,8 @@ function updateStep(index: number, step: AppiumRecordedStep) {
 </template>
 
 <style scoped>
+.flow-dialog-workspace { display: contents; }
+.flow-dialog-workspace--with-library { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 12px; flex: 1; min-height: 0; }
 .flow-toolbar-icon { display: inline-flex; }
 .flow-toolbar-icon .el-button { width: 30px; height: 30px; padding: 0; }
 </style>

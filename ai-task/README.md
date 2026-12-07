@@ -8,8 +8,8 @@ AI 编排中的独立截图执行方式，使用 Vue / TypeScript 实现，使�
 - 每轮记录实际模型返回、原生思考内容、发送的提示词及图片引用，历史中以“用时”展开查看模型返回的思考。
 - 任务、对话、计划、笔记、截图及录像索引独立于 Appium 方式。继续发送要求、重命名、删除历史均只影响自主任务。
 - 模型连接及图片输入验证通过后才启动 App 和录屏。动作结果不确定时不自动重发；重复无效操作、连续无效决策和执行预算均有停止保护。
-- 同一设备的自主任务、Appium 编排/回放和官方 Midscene 实际操作共用设备锁。页面切换不终止后端任务，停止需通过任务操作执行。
-- `.midscene-app/ai-autonomy.sqlite` 保存记录，`ai-autonomy-images` 保存截图；官方 Midscene 页面单独使用自己的服务和浏览器存储。
+- 同一设备的自主任务和 Appium 编排/回放共用设备锁。页面切换不终止后端任务，停止需通过任务操作执行。
+- `.midscene-app/ai-autonomy.sqlite` 保存记录，`ai-autonomy-images` 保存截图。
 
 ```bash
 npx tsx --test ai-task/server/*.test.ts

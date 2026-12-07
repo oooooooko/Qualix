@@ -18,7 +18,10 @@ const maxY = computed(() => Math.max(4, Math.ceil(Math.max(0, ...points.value.ma
 const x = (index: number) => 50 + index * 900 / Math.max(1, points.value.length - 1);
 const y = (value: number) => 230 - value / maxY.value * 200;
 const line = computed(() => points.value.map((point, index) => `${index ? 'L' : 'M'} ${x(index)} ${y(point.runs)}`).join(' '));
-const labels = computed(() => points.value.map((_, index) => index).filter(index => index % Math.max(1, Math.ceil((points.value.length - 1) / 9)) === 0 || index === points.value.length - 1));
+const labels = computed(() => {
+  const count = Math.min(8, points.value.length);
+  return Array.from({ length: count }, (_, index) => Math.round(index * (points.value.length - 1) / Math.max(1, count - 1)));
+});
 const statuses = computed(() => [
   { name: '通过', value: summary.value.passed, color: '#13b8a6' }, { name: '失败', value: summary.value.failed, color: '#ed6a5e' },
   { name: '已停止', value: summary.value.stopped, color: '#e6a23c' }, { name: '运行中', value: summary.value.running, color: '#4ea9ee' },

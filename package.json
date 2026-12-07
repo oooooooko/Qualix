@@ -1,7 +1,7 @@
 {
   "name": "qualix",
   "description": "Android/iOS 自动化测试平台，提供测试编排、双模式 AI 编排。",
-  "version": "2.1.5",
+  "version": "2.1.6",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -123,13 +123,7 @@
     "word-extractor": "1.0.4",
     "xlsx": "0.18.5",
     "yaml": "2.9.0",
-    "sharp": "0.34.5",
-    "@midscene/android": "https://registry.npmjs.org/@midscene/android/-/android-1.17.5.tgz",
-    "@midscene/core": "https://registry.npmjs.org/@midscene/core/-/core-1.17.5.tgz",
-    "@midscene/shared": "https://registry.npmjs.org/@midscene/shared/-/shared-1.17.5.tgz",
-    "@midscene/web": "https://registry.npmjs.org/@midscene/web/-/web-1.17.5.tgz",
-    "@midscene/android-playground": "https://registry.npmjs.org/@midscene/android-playground/-/android-playground-1.17.5.tgz",
-    "@midscene/playground": "https://registry.npmjs.org/@midscene/playground/-/playground-1.17.5.tgz"
+    "sharp": "0.34.5"
   },
   "overrides": {
     "@floating-ui/core": "1.7.5",
@@ -138,13 +132,7 @@
     "playwright": "1.61.1",
     "playwright-core": "1.61.1",
     "postcss": "8.5.16",
-    "rollup": "4.62.2",
-    "@midscene/android": "https://registry.npmjs.org/@midscene/android/-/android-1.17.5.tgz",
-    "@midscene/core": "https://registry.npmjs.org/@midscene/core/-/core-1.17.5.tgz",
-    "@midscene/shared": "https://registry.npmjs.org/@midscene/shared/-/shared-1.17.5.tgz",
-    "@midscene/web": "https://registry.npmjs.org/@midscene/web/-/web-1.17.5.tgz",
-    "@midscene/android-playground": "https://registry.npmjs.org/@midscene/android-playground/-/android-playground-1.17.5.tgz",
-    "@midscene/playground": "https://registry.npmjs.org/@midscene/playground/-/playground-1.17.5.tgz"
+    "rollup": "4.62.2"
   },
   "devDependencies": {
     "@playwright/test": "1.61.1",

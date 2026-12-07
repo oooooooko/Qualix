@@ -8,6 +8,7 @@ import FlowRoundedEdge from './FlowRoundedEdge.vue';
 import {
   buildFlowGraph,
   PASTE_COMMAND,
+  type FlowInsertionPoint,
   type FlowActionGroup,
   type FlowBranch,
   type InsertAction,
@@ -82,6 +83,8 @@ const props = defineProps<{
   removeDisabled?: boolean;
   mergeDisabled?: boolean;
   readonly?: boolean;
+  pointInsertion?: boolean;
+  selectedInsertionId?: string;
   launchingStepId?: string;
   clipboardCount?: number;
   resetViewToken?: number;
@@ -99,6 +102,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  selectInsertion: [point: FlowInsertionPoint];
   editEntry: [];
   nodeClick: [index: number];
   merge: [index: number];
@@ -346,6 +350,11 @@ onBeforeUnmount(() => {
   if (resetViewFrame) window.cancelAnimationFrame(resetViewFrame);
 });
 
+function selectInsertion(point: FlowInsertionPoint) {
+  insertionNodeId = point.id;
+  emit('selectInsertion', point);
+}
+
 function handleInsert(payload: {
   afterIndex: number;
   action: InsertAction | typeof PASTE_COMMAND;
@@ -395,6 +404,9 @@ function handleInsert(payload: {
           :app-activity="appActivity"
           :disabled="disabled"
           @edit-entry="emit('editEntry')"
+          :point-insertion="pointInsertion"
+          :insertion-selected="selectedInsertionId === nodeId"
+          @select-insertion="selectInsertion"
           :steps="steps"
           :node-id="nodeId"
           :data="data"

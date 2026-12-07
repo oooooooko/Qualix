@@ -21,7 +21,7 @@ export function useDevicePreview(activeMenu: Ref<MenuKey>, aiPreviewVisible?: Re
   let statusFailures = 0;
   let inventoryFailures = 0;
   let disposed = false;
-  const visible = () => !disposed && !document.hidden && (activeMenu.value === 'appium' || activeMenu.value === 'ai-orchestration' && aiPreviewVisible?.value);
+  const visible = () => !disposed && !document.hidden && (activeMenu.value === 'appium' || activeMenu.value === 'experimental' || activeMenu.value === 'ai-orchestration' && aiPreviewVisible?.value);
   function releaseIos() {
     const previous = iosPreview.value;
     iosPreview.value = null;
@@ -51,7 +51,7 @@ export function useDevicePreview(activeMenu: Ref<MenuKey>, aiPreviewVisible?: Re
       return;
     }
     releaseIos();
-    devicePreviewUrl.value = playgroundDeviceId.value && (activeMenu.value === 'appium' || activeMenu.value === 'ai-orchestration' && aiPreviewVisible?.value)
+    devicePreviewUrl.value = playgroundDeviceId.value && (activeMenu.value === 'appium' || activeMenu.value === 'experimental' || activeMenu.value === 'ai-orchestration' && aiPreviewVisible?.value)
       ? `${api.APP_BASE}/api/android-preview?deviceId=${encodeURIComponent(playgroundDeviceId.value)}&t=${Date.now()}` : '';
   }
   async function displaySize() {

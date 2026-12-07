@@ -1124,6 +1124,20 @@ select {
   width: min(560px, calc(100vw - 32px));
 }
 
+.el-message-box.extended-operation-dialog {
+  width: min(640px, calc(100vw - 32px));
+}
+
+.extended-operation-dialog .el-message-box__message {
+  width: 100%;
+  text-align: left;
+}
+
+.extended-operation-dialog .el-message-box__content {
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
+}
+
 .appium-swipe-dialog-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { isExtendedOperation } from '../extended-operations';
+import ExtendedOperationSettings from './ExtendedOperationSettings.vue';
 import { t } from '../../i18n';
 import { computed, ref } from 'vue';
 import CoordinatePointPicker from './CoordinatePointPicker.vue';
@@ -28,6 +30,7 @@ const props = defineProps<{
   steps: AppiumRecordedStep[];
   index: number;
   disabled?: boolean;
+  platform?: 'android' | 'ios';
 }>();
 
 const emit = defineEmits<{
@@ -61,7 +64,7 @@ const selectorSummary = computed(() => {
   const value = selector.value?.trim() || t('未填写');
   return `${selector.strategy} · ${value}${props.step.contextSelector ? t(' · 含父级') : ''}`;
 });
-const supportsTimeout = computed(() => ![
+const supportsTimeout = computed(() => !isExtendedOperation(props.step.type) && ![
   'delay', 'longPress', 'stopApp', 'log', 'stopwatch', 'openGallery', 'endFlow', 'loop', 'breakLoop', 'continueLoop', 'aiRecognition', 'randomValue',
 ].includes(props.step.type));
 
@@ -151,7 +154,7 @@ function patchTimeout(value: unknown) {
   patchStep({ timeoutMs: value == null || value === '' ? undefined : Math.max(0, toInteger(value, DEFAULT_NODE_TIMEOUT_MS)) });
 }
 
-const showSelector = computed(() => props.step.type !== 'loop' && props.step.selector && (
+const showSelector = computed(() => !isExtendedOperation(props.step.type) && props.step.type !== 'loop' && props.step.selector && (
   props.step.type !== 'longPress' || longPressMode(props.step) === 'element'
 ));
 
@@ -167,6 +170,7 @@ function patchSelector(patch: Partial<AppiumSelector>) {
 <template>
   <div class="appium-flow-editor">
     <el-form class="appium-flow-editor__form" label-position="left" label-width="104px" size="small">
+      <ExtendedOperationSettings v-if="isExtendedOperation(step.type)" :step="step" :disabled="disabled" :platform="platform" @update="patchStep" />
       <LongPressSettings v-if="step.type === 'longPress'" :step="step" :disabled="disabled" @update="patchStep" />
       <el-form-item v-if="['waitActivity', 'launchApp', 'stopApp', 'clearAppData'].includes(step.type)" :label="step.type === 'waitActivity' ? t('目标 Activity') : t('目标 APP 包名')">
         <el-input :model-value="step.value || ''" :disabled="disabled" @update:model-value="patchStep({ value: String($event) })" />

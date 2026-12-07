@@ -1,3 +1,4 @@
+import { defaultOperation, extendedOperationLabels, extendedElementOperations, type ExtendedOperation } from '../../src/appium-recorder/extended-operations';
 import type { AppiumRecordedStep } from '../../src/appium-recorder/types';
 import { DEFAULT_AI_OBSERVATION } from '../../src/appium-recorder/ai-recognition';
 import { defaultLoopConfig, MAX_LOOP_ITERATIONS } from '../../src/appium-recorder/bounded-loop';
@@ -19,6 +20,11 @@ const nativeStateOperation = '读取原生组件 checked 状态，true 走 yes�
 
 // 用完整的节点类型映射约束参考资料；增加脚本节点类型时必须补齐属性、执行规则和示例。
 export const llmNodeReferences: Record<AppiumRecordedStep['type'], NodeReference> = {
+  ...Object.fromEntries(Object.entries(extendedOperationLabels).map(([type, label]) => [type, {
+    attributes: `operation：必填操作配置，字段见示例；value：目标 App 包名/Bundle ID；${extendedElementOperations.has(type) ? elementAttributes : ''}`,
+    operation: `${label}。scrollFind、attributeCheck、appState 为布尔判断，true/false 分支；waitAttribute 超时失败。network、permissions 仅 Android；iOS 剪贴板需 WDA 前台。必须根据需求填写示例中的空值。`,
+    example: { operation: { ...defaultOperation(type as ExtendedOperation), ...(type === 'deepLink' ? { url: 'myapp://details' } : {}) }, ...(['backgroundApp','activateApp','deepLink','appState','permissions'].includes(type) ? { value: 'com.example.app' } : {}), ...(extendedElementOperations.has(type) ? { selector } : {}), timeoutMs: 30000 },
+  }])) as Record<ExtendedOperation, NodeReference>,
   tap: {
     attributes: `${elementAttributes} fallback：可选的 bounds 坐标，用于点击失败后的备用点击。tapFallbackEnabled：可选 boolean，省略或 true 启用坐标兜底，false 禁用。`,
     operation: '定位组件后点击；元素失效时可重新定位，常规定位或点击失败后仅在 tapFallbackEnabled 不为 false 且有有效 fallback 时尝试坐标点击，否则失败。点击命令成功不代表业务页面已完成跳转，需要另加等待或校验。',

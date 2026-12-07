@@ -1,7 +1,21 @@
+import { extendedOperationLabels } from './extended-operations';
 import type { InsertAction } from './flow-graph';
 
 // 普通画布、嵌套分支及流程总览共用说明，新增操作时必须补齐。
 export const actionDescriptions: Record<InsertAction, string> = {
+  ...extendedOperationLabels,
+  scrollFind: '有界滚动查找可见组件，找到进入 true 分支，达到次数或超时进入 false 分支；定位不唯一或通信异常会报错。',
+  attributeCheck: '读取原生组件属性并比较，提供 true/false 分支；属性不存在或无法读取时报告失败。',
+  waitAttribute: '等待组件属性满足预期，支持相等、包含和数值比较，超时报告失败。',
+  keyboard: '收起系统键盘或触发搜索、完成、下一项、回车。iOS 通过键盘按钮执行动作，自定义键盘可能需要组件点击。',
+  backgroundApp: '将当前前台的目标 App 切到后台。停留秒数为 0 时不自动恢复，大于 0 时等待后恢复；停止流程会取消自动恢复。',
+  activateApp: '将目标 App 带到前台，未运行时可能启动它，不保证保留原页面。',
+  deepLink: '打开 HTTP 链接或自定义 URL Scheme，目标应用需要支持该链接；iOS 需要 iOS 16.4+ 和兼容 WDA。',
+  doubleTap: '重新定位选中组件后执行双击，组件必须能唯一匹配。',
+  clipboard: '读取系统剪贴板到脚本变量，或写入文本。读取默认使用敏感变量；iOS 会短暂激活 WDA 后恢复原前台 App。',
+  appState: '判断指定 App 是否未安装、未运行、后台或前台运行，按结果进入 true/false 分支。',
+  network: '仅 Android：控制 Wi-Fi、移动数据和飞行模式开关。无线连接或自动化会话可能断开，开关开启不代表已联网。',
+  permissions: '仅 Android：授予或撤销 App 声明的运行时权限，不代替系统权限弹窗交互，特殊权限不保证支持。',
   imageCheck: '使用 OpenCV 在本地判断指定区域，不调用 AI。适合固定图标、图片勾选状态、黑屏、颜色及多帧变化；不适合业务语义或任意文字识别，不能仅凭外观证明按钮可用或视频卡死。原生属性可读取时优先使用属性判断，证据不足报告无法判定。',
   tap: '记录点击当前选中的组件，回放时重新定位后点击。',
   input: '向当前选中的输入组件写入指定文字，支持 {{变量名}} 引用。',

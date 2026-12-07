@@ -7,6 +7,7 @@ import { CopyDocument, Delete, Edit, Plus, VideoPlay, View, WarningFilled, Conne
 import type { AppiumRecordedStep } from '../types';
 import {
   PASTE_COMMAND,
+  type FlowInsertionPoint,
   type FlowBranch,
   type FlowGraphNodeData,
   type InsertAction,
@@ -21,6 +22,8 @@ const props = defineProps<{
   steps: AppiumRecordedStep[];
   expanded: boolean;
   readonly?: boolean;
+  pointInsertion?: boolean;
+  insertionSelected?: boolean;
   appActivity?: string;
   appPackage?: string;
   platform?: 'android' | 'ios';
@@ -29,6 +32,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  selectInsertion: [point: FlowInsertionPoint];
   editEntry: [];
   nodeClick: [index: number];
   copy: [index: number];
@@ -167,6 +171,7 @@ onBeforeUnmount(() => {
         class="appium-flow-insert-preview-point"
         aria-hidden="true"
       />
+      <button v-else-if="pointInsertion" type="button" class="flow-insertion-point" :class="{ 'is-selected': insertionSelected }" :aria-label="t(insertTitle)" :aria-pressed="Boolean(insertionSelected)" :disabled="!data.canOpenInsertMenu" :title="t(insertTitle)" @click="emit('selectInsertion', { id: nodeId, afterIndex: data.afterIndex, beforeStepId: data.beforeStepId, branch: data.branch, conditionIndex: data.conditionIndex })"><span /></button>
       <el-tooltip v-else :content="t('添加操作')" placement="top">
         <FlowActionMenu
           :groups="data.actionGroups"
@@ -284,6 +289,7 @@ onBeforeUnmount(() => {
         </span></el-tooltip>
       </span>
       <FlowStepEditor
+        :platform="platform"
         v-if="!props.readonly && expanded"
         class="appium-flow-step-editor nodrag nopan"
         :step="data.step"
@@ -361,4 +367,12 @@ onBeforeUnmount(() => {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
+</style>
+
+<style scoped>
+.flow-insertion-point { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.flow-insertion-point span { width: 12px; height: 12px; border: 2px solid var(--ui-surface); border-radius: 50%; background: #94a3b8; box-shadow: 0 0 0 1px #94a3b8; transition: background .15s, box-shadow .15s; }
+.flow-insertion-point.is-selected span { background: var(--el-color-primary); box-shadow: 0 0 0 4px var(--el-color-primary-light-7); }
+.flow-insertion-point:focus-visible { outline: 2px solid var(--el-color-primary); border-radius: 50%; }
+.flow-insertion-point:disabled { cursor: not-allowed; opacity: .5; }
 </style>

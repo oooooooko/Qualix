@@ -82,6 +82,7 @@ export function resolveVariableStep(step: AppiumRecordedStepRecord) {
   const resolve = (value: string | undefined) => value === undefined ? value : scope.resolve(value).value;
   const selector = (item: typeof step.selector) => item ? { ...item, value: resolve(item.value) } : item;
   return { ...step, label: resolve(step.label)!, note: resolve(step.note),
+    operation: step.operation ? { ...step.operation, url: resolve(step.operation.url), expected: resolve(step.operation.expected), text: resolve(step.operation.text) } : undefined,
     value: step.type === 'runScript' ? step.value : resolve(step.value), logPrefix: resolve(step.logPrefix),
     selector: selector(step.selector), fallback: selector(step.fallback), contextSelector: selector(step.contextSelector),
     selectorChain: step.selectorChain?.map(item => selector(item)!),

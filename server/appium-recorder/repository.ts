@@ -1,3 +1,5 @@
+import { validateExtendedOperation } from '../../src/appium-recorder/extended-operations';
+import type { ExtendedOperation, ExtendedOperationConfig } from '../../src/appium-recorder/extended-operations';
 import { validateAiInvalidResultBranch, validateAiObservation, type AiInvalidResultBranch, type AiObservationConfig } from '../../src/appium-recorder/ai-recognition';
 import {
   createId,
@@ -21,7 +23,9 @@ export type AppiumRecordedStepRecord = {
   hierarchyMode?: 'full' | 'compressed';
   mergeUndo?: import('../../src/appium-recorder/types').BranchMergeUndo;
   id: string;
+  operation?: ExtendedOperationConfig;
   type:
+    | ExtendedOperation
     | 'tap'
     | 'input'
     | 'tapIfExists'
@@ -407,6 +411,7 @@ export function saveAppiumRecordedScript(input: {
   const steps = normalizeLegacyNestedConditionBranches(input.steps || []);
   if (input.variables !== undefined) validateVariables(input.variables);
   for (const step of steps) {
+    validateExtendedOperation(step);
     if (step.tapFallbackEnabled !== undefined && typeof step.tapFallbackEnabled !== 'boolean') {
       throw new Error('点击坐标兜底开关必须为 boolean');
     }

@@ -1,7 +1,7 @@
 import { PlatformValidationError } from '../appium-recorder/platform';
 import type { AppiumRecordedStep } from '../appium-recorder/types';
 
-export const iosUnsupportedActions = new Set(['clearAppData', 'waitActivity', 'backIfExists', 'openGallery', 'checkboxState', 'checkedState', 'radioButtonState', 'keyBack', 'keyRecent', 'keyPower']);
+export const iosUnsupportedActions = new Set(['network', 'permissions','clearAppData', 'waitActivity', 'backIfExists', 'openGallery', 'checkboxState', 'checkedState', 'radioButtonState', 'keyBack', 'keyRecent', 'keyPower']);
 
 export function assertIosSteps(steps: AppiumRecordedStep[]) {
   for (const step of steps) {

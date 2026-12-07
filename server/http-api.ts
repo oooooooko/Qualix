@@ -1,4 +1,3 @@
-import { handleNativeMidsceneRequest } from './native-midscene';
 import { handleAutonomousRequest } from '../ai-task/server/routes';
 import { getTestAnalytics } from './analytics';
 import { readBody, requestErrorStatus, RequestBodyError } from './request-body';
@@ -195,8 +194,6 @@ export function createApiMiddleware() {
       selectedDeviceId = '';
       setSelectedDeviceId(req, res, selectedDeviceId);
     }
-
-    if (await handleNativeMidsceneRequest(req,res)) return;
 
     if (await handleAutonomousRequest(req,res)) return;
 
