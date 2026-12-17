@@ -59,7 +59,7 @@ async function copyLocator(value: string) {
       <span v-else class="appium-node-summary__empty">{{ t("请选择组件") }}</span>
       <el-button size="small" type="primary" :icon="View" :disabled="!node" @click="detailsVisible = true">{{ t("详情") }}</el-button>
     </div>
-    <el-drawer v-model="detailsVisible" :title="t('组件详情')" size="560px" class="appium-node-detail-drawer" append-to-body destroy-on-close>
+    <el-drawer v-model="detailsVisible" :title="t('组件详情')" size="560px" class="appium-node-detail-drawer appium-detail-drawer" append-to-body destroy-on-close>
       <template v-if="node">
         <div class="appium-node-detail__content">
           <section class="appium-node-detail__summary">
@@ -140,11 +140,6 @@ async function copyLocator(value: string) {
 .appium-node-summary__text { display: grid; gap: 2px; min-width: 0; font-size: 12px; }
 .appium-node-summary__text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .appium-node-summary__text span, .appium-node-summary__empty { color: var(--el-text-color-secondary); font-size: 12px; }
-:global(.appium-node-detail-drawer.el-drawer) { max-width: calc(100vw - 24px); border-left: 1px solid var(--ui-border); background: var(--ui-bg); box-shadow: -18px 0 48px rgb(15 23 42 / 18%); }
-:global(.appium-node-detail-drawer .el-drawer__header) { min-height: 56px; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--ui-border); background: linear-gradient(180deg, light-dark(#fff, var(--ui-surface)), light-dark(#f8fafc, var(--ui-bg-soft))); color: var(--ui-text); }
-:global(.appium-node-detail-drawer .el-drawer__title) { font-size: 16px; font-weight: 650; }
-:global(.appium-node-detail-drawer .el-drawer__body) { padding: 20px; background: var(--ui-bg); }
-:global(.appium-node-detail-drawer .el-drawer__footer) { padding: 14px 20px; border-top: 1px solid var(--ui-border); background: light-dark(#f8fafc, var(--ui-bg-soft)); }
 .appium-node-detail__content { display: grid; gap: 16px; }
 .appium-node-detail__summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 16px; border: 1px solid light-dark(#dbeafe, var(--el-color-primary-light-7)); border-radius: var(--ui-radius); background: linear-gradient(135deg, light-dark(#f8fbff, var(--el-color-primary-light-9)), light-dark(#eff6ff, var(--el-color-primary-light-9))); box-shadow: var(--ui-shadow-card); }
 .appium-node-detail__summary > div:first-child { display: grid; min-width: 0; gap: 5px; }
@@ -172,7 +167,6 @@ async function copyLocator(value: string) {
 .appium-node-locator-copy { width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; margin: 0; }
 .appium-node-locator-warning { display: block; margin-top: 4px; color: var(--el-color-warning); }
 @media (max-width: 520px) {
-  :global(.appium-node-detail-drawer .el-drawer__body) { padding: 14px; }
   .appium-node-detail__summary { display: grid; padding: 14px; }
   .appium-node-detail__tags { justify-content: flex-start; max-width: none; }
   .appium-node-detail__panel { padding: 12px; }

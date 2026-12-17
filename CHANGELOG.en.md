@@ -2,6 +2,10 @@
 
 [简体中文](./CHANGELOG.md) | [English](./CHANGELOG.en.md)
 
+## [2.1.8]
+- [Appium]脚本列表新增“编辑脚本”按钮，合并原有的“修改脚本名称”入口。选中脚本后，可在右侧抽屉中修改名称和步骤 JSON，无需加载到画布。
+- [Appium]JSON 编辑器支持行号、语法高亮和格式化。仅在点击“保存”后提示语法错误，自动定位并高亮首个错误行，显示行号、列号和具体原因。
+
 ## [2.1.7]
 - [Localization] Fix English labels and search for nested actions such as loops and visual-change checks in the new operation library.
 

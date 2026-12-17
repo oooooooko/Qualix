@@ -337,6 +337,15 @@ select {
   margin-bottom: 12px;
 }
 
+.appium-detail-drawer.el-drawer { max-width: calc(100vw - 24px); border-left: 1px solid var(--ui-border); background: var(--ui-bg); box-shadow: -18px 0 48px rgb(15 23 42 / 18%); }
+.appium-detail-drawer .el-drawer__header { min-height: 56px; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--ui-border); background: linear-gradient(180deg, light-dark(#fff, var(--ui-surface)), light-dark(#f8fafc, var(--ui-bg-soft))); color: var(--ui-text); }
+.appium-detail-drawer .el-drawer__title { font-size: 16px; font-weight: 650; }
+.appium-detail-drawer .el-drawer__body { padding: 20px; background: var(--ui-bg); }
+.appium-detail-drawer .el-drawer__footer { padding: 14px 20px; border-top: 1px solid var(--ui-border); background: light-dark(#f8fafc, var(--ui-bg-soft)); }
+@media (max-width: 520px) {
+  .appium-detail-drawer .el-drawer__body { padding: 14px; }
+}
+
 .appium-script-list {
   display: grid;
   gap: 10px;

@@ -1,7 +1,7 @@
 {
   "name": "qualix",
   "description": "Android/iOS 自动化测试平台，提供测试编排、双模式 AI 编排。",
-  "version": "2.1.7",
+  "version": "2.1.8",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -113,6 +113,7 @@
     "@vue-flow/core": "1.48.2",
     "archiver": "7.0.1",
     "element-plus": "2.11.1",
+    "jsonc-parser": "3.3.1",
     "openai": "5.23.2",
     "pixelmatch": "7.1.0",
     "pngjs": "7.0.0",

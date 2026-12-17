@@ -9,7 +9,7 @@ import { DEFAULT_NODE_TIMEOUT_MS } from './node-timeout';
 import { aiPromptPresetsKey, DEFAULT_AI_PROMPT_PRESETS, type AiPromptPreset } from './ai-prompt-presets';
 import AiRecognitionPromptInput from './components/AiRecognitionPromptInput.vue';
 import { ElForm, ElFormItem, ElInputNumber, ElMessage, ElMessageBox, ElOption, ElSelect } from 'element-plus';
-import { ArrowDown, CaretRight, Check, CircleClose, CopyDocument, Delete, Document, Download, Edit, Loading, Plus, Refresh, Upload, VideoPlay, View, Clock } from '@element-plus/icons-vue';
+import { ArrowDown, CaretRight, Check, CircleClose, CopyDocument, Delete, Document, Download, EditPen, Loading, Plus, Refresh, Upload, VideoPlay, View, Clock } from '@element-plus/icons-vue';
 import RunHistoryDialog from './RunHistoryDialog.vue';
 import type { AndroidDevice, AppPreset, DeviceAction } from '../types';
 import { appPresetsForDevice } from '../app-presets';
@@ -58,6 +58,7 @@ import { variablePresetKey, variablePresetOptions, type VariablePresetContext } 
 import RecordedSteps from './components/RecordedSteps.vue';
 import NewScriptDialog from './components/NewScriptDialog.vue';
 import ScriptEntryDialog from './components/ScriptEntryDialog.vue';
+import ScriptEditorDrawer from './components/ScriptEditorDrawer.vue';
 import ScriptListItems from './components/ScriptListItems.vue';
 import ScriptPlatformIcon from './components/ScriptPlatformIcon.vue';
 import { assertLinkedScriptPlatforms, assertScriptPlatform, scriptPlatform, type ScriptPlatform } from './platform';
@@ -187,6 +188,7 @@ const tree = shallowRef<AppiumNode | null>(null);
 const selectedNode = shallowRef<AppiumNode | null>(null);
 const scripts = shallowRef<AppiumRecordedScript[]>([]);
 const selectedScriptId = shallowRef('');
+const editingScript = shallowRef<AppiumRecordedScript | null>(null);
 const scriptListSelectedId = shallowRef('');
 watch(selectedScriptId, id => { scriptListSelectedId.value = id; });
 const insertionSelected = shallowRef(false);
@@ -230,7 +232,6 @@ const importingScript = shallowRef(false);
 const scriptImportInput = shallowRef<HTMLInputElement | null>(null);
 const deletingScriptId = shallowRef('');
 const duplicatingScriptId = shallowRef('');
-const renamingScriptId = shallowRef('');
 const downloadingScriptId = shallowRef('');
 const replaying = shallowRef(false);
 const preparingReplay = shallowRef(false);
@@ -306,18 +307,19 @@ const variablePresets: VariablePresetContext = {
 };
 provide(variablePresetKey, variablePresets);
 
-function validateRandomValueTarget(step: AppiumRecordedStep) {
-  if (!availableVariablePresets.value.some(variable => variable.name === step.randomValue?.name)) {
+function validateRandomValueTarget(step: AppiumRecordedStep, presets = availableVariablePresets.value) {
+  if (!presets.some(variable => variable.name === step.randomValue?.name)) {
     throw new Error(`节点「${step.label}」请选择已有预设变量；没有对应 key 时请先到“预设变量”添加`);
   }
 }
 
-async function validateRandomValueTargets() {
-  const randomSteps = steps.value.filter(step => step.type === 'randomValue');
-  if (!randomSteps.length) return;
+async function validateRandomValueTargets(list: AppiumRecordedStep[], variables: TestVariable[]) {
+  const randomSteps = list.filter(step => step.type === 'randomValue');
+  if (!randomSteps.length) return list;
   await refreshVariablePresets();
-  randomSteps.forEach(validateRandomValueTarget);
-  steps.value = steps.value.map(step => step.randomValue && availableVariablePresets.value.some(variable => variable.name === step.randomValue!.name && variable.sensitive)
+  const presets = variablePresetOptions(globalVariables.value, variables);
+  randomSteps.forEach(step => validateRandomValueTarget(step, presets));
+  return list.map(step => step.randomValue && presets.some(variable => variable.name === step.randomValue!.name && variable.sensitive)
     ? { ...step, randomValue: { ...step.randomValue, sensitive: true } } : step);
 }
 
@@ -364,7 +366,7 @@ markDraftSaved();
 
 const selectedScript = computed(() => scripts.value.find((script) => script.id === selectedScriptId.value) || null);
 const scriptListSelection = computed(() => scripts.value.find(script => script.id === scriptListSelectedId.value) || null);
-const scriptListBusy = computed(() => newScriptDisabled.value || Boolean(renamingScriptId.value || duplicatingScriptId.value || downloadingScriptId.value || deletingScriptId.value));
+const scriptListBusy = computed(() => newScriptDisabled.value || Boolean(duplicatingScriptId.value || downloadingScriptId.value || deletingScriptId.value));
 const linkableScripts = computed(() => scripts.value.filter((script) => script.id !== selectedScriptId.value));
 const linkedScriptTarget = computed(() => scripts.value.find((script) => script.id === linkedScriptTargetId.value) || null);
 const linkedScriptPreviewScript = computed(() => (
@@ -2205,48 +2207,41 @@ async function duplicateScript(script: AppiumRecordedScript) {
   }
 }
 
-async function renameScript(script: AppiumRecordedScript) {
-  if (renamingScriptId.value) return;
-  const input = await ElMessageBox.prompt(t('请输入新的脚本名称'), t('修改脚本名称'), {
-    inputValue: script.name,
-    confirmButtonText: t('保存'),
-    cancelButtonText: t('取消'),
-    center: true,
-    inputValidator(value) {
-      const nextName = String(value || '').trim();
-      if (!nextName) return '脚本名称不能为空';
-      if (isScriptNameTaken(nextName, script.id)) return '脚本名称已存在';
-      return true;
-    },
-  }).catch(() => null);
-  const nextName = input ? String(input.value || '').trim() : '';
-  if (!nextName || nextName === script.name) return;
+function openScriptEditor(script: AppiumRecordedScript) {
+  if (selectedScriptId.value === script.id && hasUnsavedChanges.value) {
+    ElMessage.warning(t('请先保存画布中对该脚本的修改'));
+    return;
+  }
+  editingScript.value = script;
+}
 
-  const wasCurrentScript = selectedScriptId.value === script.id;
-  const hadUnsavedChanges = hasUnsavedChanges.value;
-  renamingScriptId.value = script.id;
+async function saveScriptEdit(name: string, list: AppiumRecordedStep[]) {
+  const script = editingScript.value;
+  if (!script || scriptListBusy.value) return;
+  if (isScriptNameTaken(name, script.id)) {
+    ElMessage.error(t('脚本名称已存在'));
+    return;
+  }
+  saving.value = true;
   try {
-    const payload = await saveAppiumScript({
-      id: script.id,
-      name: nextName,
-      platform: scriptPlatform(script.platform),
-      appPackage: script.appPackage,
-      appActivity: script.appActivity,
-      deviceId: script.deviceId,
-      steps: cloneScriptSteps(script.steps),
+    const { id, platform, appPackage, appActivity, deviceId } = script;
+    const validatedSteps = await validateRandomValueTargets(list, script.variables || []);
+    const { script: saved } = await saveAppiumScript({
+      id, name, platform, appPackage, appActivity, deviceId, steps: validatedSteps,
     });
-    await loadScripts();
-    if (wasCurrentScript) {
-      form.name = payload.script.name;
-      if (!hadUnsavedChanges) {
-        markDraftSaved();
-      }
+    scripts.value = scripts.value.map(item => item.id === id ? saved : item);
+    if (selectedScriptId.value === id) {
+      form.name = saved.name;
+      form.appActivity = saved.appActivity;
+      steps.value = normalizeLegacyNestedConditionBranches(saved.steps.map(normalizeLegacyFlowScope));
+      markDraftSaved();
     }
-    ElMessage.success(t("脚本名称已修改"));
+    editingScript.value = null;
+    ElMessage.success(t('测试编排脚本已保存'));
   } catch (error) {
-    ElMessage.error(t(error instanceof Error ? error.message : t("修改脚本名称失败")));
+    ElMessage.error(t(error instanceof Error ? error.message : '保存失败'));
   } finally {
-    renamingScriptId.value = '';
+    saving.value = false;
   }
 }
 
@@ -2383,7 +2378,7 @@ async function saveScript() {
   try {
     for (const step of steps.value) validateExtendedOperation(step);
     validateVariables(scriptVariables.value);
-    await validateRandomValueTargets();
+    steps.value = await validateRandomValueTargets(steps.value, scriptVariables.value);
     const payload = await saveAppiumScript({
       id: selectedScriptId.value || undefined,
       name: form.name,
@@ -2785,14 +2780,9 @@ watch(
                 <el-tooltip :content="t('加载')" placement="top" :show-after="200"><span class="appium-script-icon">
                   <el-button class="appium-script-load-button" size="small" :icon="CaretRight" :disabled="!scriptListSelection || scriptListBusy" :aria-label="t('加载')" @click="scriptListSelection && loadScript(scriptListSelection)" />
                 </span></el-tooltip>
-                <el-tooltip :content="t('修改脚本名称')" placement="top" :show-after="200"><span class="appium-script-icon">
-                  <el-button
-                    size="small"
-                    :icon="Edit"
-                    :loading="renamingScriptId === scriptListSelection?.id"
-                    :disabled="!scriptListSelection || scriptListBusy" :aria-label="t('修改脚本名称')"
-                    @click="scriptListSelection && renameScript(scriptListSelection)"
-                  />
+                <el-tooltip :content="t('编辑脚本')" placement="top" :show-after="200"><span class="appium-script-icon">
+                  <el-button size="small" :icon="EditPen" :aria-label="t('编辑脚本')" :disabled="!scriptListSelection || scriptListBusy"
+                    @click="scriptListSelection && openScriptEditor(scriptListSelection)" />
                 </span></el-tooltip>
                 <el-tooltip :content="t('复制脚本')" placement="top" :show-after="200"><span class="appium-script-icon">
                   <el-button
@@ -2834,6 +2824,7 @@ watch(
               </div>
               <el-empty v-if="!scripts.length" :description="t('暂无录制脚本')" />
               <ScriptListItems v-else v-model:selected-id="scriptListSelectedId" :scripts="scripts" :disabled="scriptListBusy" />
+              <ScriptEditorDrawer :script="editingScript" :saving="saving" @close="editingScript = null" @save="saveScriptEdit" />
             </div>
           </el-tab-pane>
           <el-tab-pane :label="t('预设变量')" name="variables" lazy>
